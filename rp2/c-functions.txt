@@ -1,0 +1,35 @@
+# The functions of the C library that programs can call. The library's other functions are
+# included only if the SDK uses them. Linkers remove the ones a program does not call.
+
+# string.h
+memchr memcmp memcpy memmove memset strcat strchr strcmp strcoll strcpy strcspn strerror
+strlen strncat strncmp strncpy strpbrk strrchr strspn strstr strtok strxfrm
+memccpy memmem strcasecmp strdup strlcat strlcpy strncasecmp strndup strnlen strtok_r
+
+# stdlib.h
+abort abs aligned_alloc atof atoi atol atoll bsearch calloc div exit free labs ldiv
+llabs lldiv malloc qsort rand realloc srand strtod strtof strtol strtoll strtoul strtoull
+
+# stdio.h
+getchar printf putchar puts snprintf sprintf sscanf vprintf vsnprintf vsscanf
+
+# ctype.h
+isalnum isalpha isascii isblank iscntrl isdigit isgraph islower isprint ispunct isspace
+isupper isxdigit tolower toupper
+
+# time.h
+asctime_r ctime_r difftime gmtime_r localtime_r mktime strftime time
+
+# setjmp.h
+longjmp setjmp
+
+# math.h
+acos acosh asin asinh atan atan2 atanh cbrt ceil copysign cos cosh erf erfc exp exp2 expm1
+fabs fdim floor fma fmax fmin fmod frexp hypot ilogb ldexp lgamma llrint llround log log10
+log1p log2 logb lrint lround modf nan nearbyint nextafter pow remainder remquo rint round
+scalbln scalbn sin sinh sqrt tan tanh tgamma trunc
+acosf acoshf asinf asinhf atanf atan2f atanhf cbrtf ceilf copysignf cosf coshf erff erfcf
+expf exp2f expm1f fabsf fdimf floorf fmaf fmaxf fminf fmodf frexpf hypotf ilogbf ldexpf
+lgammaf llrintf llroundf logf log10f log1pf log2f logbf lrintf lroundf modff nanf
+nearbyintf nextafterf powf remainderf remquof rintf roundf scalblnf scalbnf sinf sinhf
+sqrtf tanf tanhf tgammaf truncf

@@ -1,0 +1,58 @@
+# Precompiled SDKs for MCUs
+
+SDKs for microcontrollers, compiled into object files that any language can link with.
+A program needs no SDK sources, CMake, or C compiler. It only needs a linker.
+
+| Family | SDK | Boards |
+| --- | --- | --- |
+| `rp2` | [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk) 2.3.1, with its Wi-Fi, Bluetooth, USB and TLS libraries, and the C library newlib | [85 boards](rp2/boards.txt) with an RP2040 or RP2350, in Arm and RISC-V mode |
+
+## Using a release
+
+A release is one file, `mcu-sdks.tar.zst`. For the RP2040 and RP2350 it has:
+
+```
+mcu-sdks/VERSION
+mcu-sdks/LICENSE
+mcu-sdks/rp2/
+    boards.json             every board: its chip, memory and pins, and the files to link
+    chips/<chip>/
+        sdk.o               the SDK and the C library
+        wifi.o              the driver of the wireless chip, and lwIP
+        bluetooth.o         BTstack
+        memmap.ld           the linker script
+    boards/<board>.o        the parts of the SDK that depend on the board
+    components.json         the open-source component that each function comes from
+    licenses/               the licences of these components
+```
+
+To build a program for a board, look the board up in `boards.json`. Compile for the
+`target` and `target_cpu` of its chip, and link with the files under `link`:
+
+```sh
+cd mcu-sdks/rp2
+ld.lld --gc-sections -o main.elf main.o \
+    chips/rp2350a-riscv/sdk.o boards/pico2_w-riscv.o chips/rp2350a-riscv/wifi.o \
+    chips/rp2350a-riscv/memmap.ld
+```
+
+- The program defines `main`, with the C calling convention.
+- It can call the functions of the SDK, including those that are `static inline` in its
+  headers, and the C functions in [`c-functions.txt`](rp2/c-functions.txt).
+- `--gc-sections` leaves out what the program does not use. LLD needs no other option, and
+  GNU ld needs `-T` before the linker script.
+- Boards with a wireless chip always need `wifi.o`, since the chip also controls their LED.
+  `bluetooth.o` is only for programs that use Bluetooth.
+- `status_led_init` and `status_led_set_state` work with whichever LED a board has.
+- To change the names that a board shows over USB, define the strings
+  `usb_manufacturer_name` and `usb_product_name`.
+
+## Verify a release
+
+```sh
+gh attestation verify mcu-sdks.tar.zst --repo cosmoroc/mcu-sdks
+```
+
+## Licences
+
+This repo uses the [UPL](LICENSE) license. The bundled components have their own licences.

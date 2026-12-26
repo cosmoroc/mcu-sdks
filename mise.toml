@@ -1,0 +1,40 @@
+[tools]
+just = "1.59.0"
+cmake = "4.5.1"
+ninja = "1.12.1"
+zig = "0.17.1"
+zstd = "1.6.0"
+gh = "2.108.0"
+
+[tools."http:arm-none-eabi"]
+version = "14.2.rel1"
+strip_components = 1
+bin_path = "bin"
+
+[tools."http:arm-none-eabi".platforms.linux-x64]
+url = "https://armkeil.blob.core.windows.net/developer/Files/downloads/gnu/14.2.rel1/binrel/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi.tar.xz"
+checksum = "sha256:62a63b981fe391a9cbad7ef51b17e49aeaa3e7b0d029b36ca1e9c3b2a9b78823"
+
+[tools."http:arm-none-eabi".platforms.linux-arm64]
+url = "https://armkeil.blob.core.windows.net/developer/Files/downloads/gnu/14.2.rel1/binrel/arm-gnu-toolchain-14.2.rel1-aarch64-arm-none-eabi.tar.xz"
+checksum = "sha256:87330bab085dd8749d4ed0ad633674b9dc48b237b61069e3b481abd364d0a684"
+
+[tools."http:arm-none-eabi".platforms.macos-arm64]
+url = "https://armkeil.blob.core.windows.net/developer/Files/downloads/gnu/14.2.rel1/binrel/arm-gnu-toolchain-14.2.rel1-darwin-arm64-arm-none-eabi.tar.xz"
+checksum = "sha256:c7c78ffab9bebfce91d99d3c24da6bf4b81c01e16cf551eb2ff9f25b9e0a3818"
+
+[tools."http:riscv32-pico-elf"]
+version = "16.1.0"
+bin_path = "bin"
+
+[tools."http:riscv32-pico-elf".platforms.linux-x64]
+url = "https://github.com/raspberrypi/pico-sdk-tools/releases/download/v2.3.1-0/riscv-toolchain-16-x86_64-lin.tar.gz"
+checksum = "sha256:fc36f1b37f99de54a358115443638023de34e15fe199e718e50cca4d212e7e9f"
+
+[tools."http:riscv32-pico-elf".platforms.linux-arm64]
+url = "https://github.com/raspberrypi/pico-sdk-tools/releases/download/v2.3.1-0/riscv-toolchain-16-aarch64-lin.tar.gz"
+checksum = "sha256:b7a2c0365ac45fad9dbf384b236738c00045170b59fcfa7350185bac33df0289"
+
+[tools."http:riscv32-pico-elf".platforms.macos-arm64]
+url = "https://github.com/raspberrypi/pico-sdk-tools/releases/download/v2.3.1-0/riscv-toolchain-16-mac.zip"
+checksum = "sha256:186538414857e31012aaa41f5f7ecfdee5bbd42fe3f4ec047232ac06d35a24c1"

@@ -1,0 +1,38 @@
+--- a/src/rp2040/boot_stage2/CMakeLists.txt
++++ b/src/rp2040/boot_stage2/CMakeLists.txt
+@@ -65,14 +65,12 @@
+     set(ORIGINAL_BIN ${CMAKE_CURRENT_BINARY_DIR}/${NAME}.bin)
+     set(PADDED_CHECKSUMMED_ASM ${CMAKE_CURRENT_BINARY_DIR}/${NAME}_padded_checksummed.S)
+
+-    find_package (Python3 REQUIRED COMPONENTS Interpreter)
+-
+     add_custom_target(${NAME}_bin DEPENDS ${ORIGINAL_BIN})
+     add_custom_command(OUTPUT ${ORIGINAL_BIN} DEPENDS ${NAME} COMMAND ${CMAKE_OBJCOPY} -Obinary $<TARGET_FILE:${NAME}> ${ORIGINAL_BIN}
+         VERBATIM)
+
+-    add_custom_command(OUTPUT ${PADDED_CHECKSUMMED_ASM} DEPENDS ${ORIGINAL_BIN}
+-            COMMAND ${Python3_EXECUTABLE} ${PICO_BOOT_STAGE2_DIR}/pad_checksum -s 0xffffffff ${ORIGINAL_BIN} ${PADDED_CHECKSUMMED_ASM}
++    add_custom_command(OUTPUT ${PADDED_CHECKSUMMED_ASM} DEPENDS ${ORIGINAL_BIN} ${BOOT_STAGE_TOOL}
++            COMMAND ${BOOT_STAGE_TOOL} rp2040 ${ORIGINAL_BIN} ${PADDED_CHECKSUMMED_ASM}
+             VERBATIM)
+
+     add_library(${NAME}_library OBJECT ${PADDED_CHECKSUMMED_ASM})
+--- a/src/rp2350/boot_stage2/CMakeLists.txt
++++ b/src/rp2350/boot_stage2/CMakeLists.txt
+@@ -65,14 +65,12 @@
+     set(ORIGINAL_BIN ${CMAKE_CURRENT_BINARY_DIR}/${NAME}.bin)
+     set(PADDED_ASM ${CMAKE_CURRENT_BINARY_DIR}/${NAME}_padded.S)
+
+-    find_package (Python3 REQUIRED COMPONENTS Interpreter)
+-
+     add_custom_target(${NAME}_bin DEPENDS ${ORIGINAL_BIN})
+     add_custom_command(OUTPUT ${ORIGINAL_BIN} DEPENDS ${NAME} COMMAND ${CMAKE_OBJCOPY} -Obinary $<TARGET_FILE:${NAME}> ${ORIGINAL_BIN}
+         VERBATIM)
+
+-    add_custom_command(OUTPUT ${PADDED_ASM} DEPENDS ${ORIGINAL_BIN}
+-            COMMAND ${Python3_EXECUTABLE} ${PICO_BOOT_STAGE2_DIR}/pad ${ORIGINAL_BIN} ${PADDED_ASM}
++    add_custom_command(OUTPUT ${PADDED_ASM} DEPENDS ${ORIGINAL_BIN} ${BOOT_STAGE_TOOL}
++            COMMAND ${BOOT_STAGE_TOOL} rp2350 ${ORIGINAL_BIN} ${PADDED_ASM}
+             VERBATIM)
+
+     add_library(${NAME}_library OBJECT ${PADDED_ASM})

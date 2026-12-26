@@ -1,0 +1,90 @@
+# The supported boards. Each line has the name of the board's header in the Pico SDK,
+# and then its maker and name, which boards show over USB. Everything else about a board
+# comes from its header. Run `just check` after adding one.
+
+pico                                    Raspberry Pi | Pico
+pico_w                                  Raspberry Pi | Pico W
+pico2                                   Raspberry Pi | Pico 2
+pico2_w                                 Raspberry Pi | Pico 2 W
+
+adafruit_feather_rp2040                 Adafruit | Feather RP2040
+adafruit_feather_rp2350                 Adafruit | Feather RP2350
+adafruit_fruit_jam                      Adafruit | Fruit Jam
+adafruit_itsybitsy_rp2040               Adafruit | ItsyBitsy RP2040
+adafruit_metro_rp2350                   Adafruit | Metro RP2350
+adafruit_qtpy_rp2040                    Adafruit | QT Py RP2040
+eelectronicparts_picomini_2mb           eElectronicParts | PicoMini (2 MB)
+eelectronicparts_picomini_4mb           eElectronicParts | PicoMini (4 MB)
+eelectronicparts_picomini_8mb           eElectronicParts | PicoMini (8 MB)
+eelectronicparts_picomini_16mb          eElectronicParts | PicoMini (16 MB)
+garatronic_pybstick26_rp2040            Garatronic | PYBStick26 RP2040
+hellbender_2350A_devboard               Hellbender | 2350A DevBoard
+ilabs_challenger_rp2350_bconnect        iLabs | Challenger RP2350 BConnect
+ilabs_challenger_rp2350_wifi_ble        iLabs | Challenger RP2350 WiFi/BLE
+melopero_perpetuo_rp2350_lora           Melopero | Perpetuo RP2350 LoRa
+melopero_shake_rp2040                   Melopero | Shake RP2040
+olimex_rp2350_xl                        Olimex | RP2350-PICO2-XL
+olimex_rp2350_xxl                       Olimex | RP2350-PICO2-XXL
+pi-plates_micropi                       Pi-Plates | MICROPi
+pimoroni_pga2040                        Pimoroni | PGA2040
+pimoroni_pga2350                        Pimoroni | PGA2350
+pimoroni_pico_lipo2                     Pimoroni | Pico LiPo 2
+pimoroni_pico_lipo2xl_w                 Pimoroni | Pico LiPo 2 XL W
+pimoroni_pico_plus2_rp2350              Pimoroni | Pico Plus 2
+pimoroni_pico_plus2_w_rp2350            Pimoroni | Pico Plus 2 W
+pimoroni_picolipo_4mb                   Pimoroni | Pico LiPo (4 MB)
+pimoroni_picolipo_16mb                  Pimoroni | Pico LiPo (16 MB)
+pimoroni_tiny2040                       Pimoroni | Tiny 2040 (8 MB)
+pimoroni_tiny2040_2mb                   Pimoroni | Tiny 2040 (2 MB)
+pimoroni_tiny2350                       Pimoroni | Tiny 2350
+rp2350_bellsnwhistles                   Just Another Electronics Blog | RP2350 Bells n Whistles
+seeed_xiao_rp2040                       Seeed Studio | XIAO RP2040
+seeed_xiao_rp2350                       Seeed Studio | XIAO RP2350
+soldered_nula_ethernet_w55rp20          Soldered | NULA Ethernet W55RP20
+soldered_nula_max_rp2350                Soldered | NULA Max RP2350
+soldered_nula_node_rp2040               Soldered | NULA Node RP2040
+solderparty_rp2040_stamp                Solder Party | RP2040 Stamp
+solderparty_rp2040_stamp_carrier        Solder Party | RP2040 Stamp Carrier
+solderparty_rp2040_stamp_round_carrier  Solder Party | RP2040 Stamp Round Carrier
+solderparty_rp2350_stamp                Solder Party | RP2350 Stamp
+solderparty_rp2350_stamp_xl             Solder Party | RP2350 Stamp XL
+sparkfun_iotnode_lorawan_rp2350         SparkFun | IoT Node LoRaWAN
+sparkfun_iotredboard_rp2350             SparkFun | IoT RedBoard RP2350
+sparkfun_micromod                       SparkFun | MicroMod RP2040
+sparkfun_promicro                       SparkFun | Pro Micro RP2040
+sparkfun_promicro_rp2350                SparkFun | Pro Micro RP2350
+sparkfun_thingplus                      SparkFun | Thing Plus RP2040
+sparkfun_thingplus_rp2350               SparkFun | Thing Plus RP2350
+switchscience_picossci2_conta_base      Switch Science | Picossci 2 Conta Base
+switchscience_picossci2_dev_board       Switch Science | Picossci 2 Dev Board
+switchscience_picossci2_micro           Switch Science | Picossci 2 Micro
+switchscience_picossci2_rp2350_breakout Switch Science | Picossci 2 RP2350 Breakout
+switchscience_picossci2_tiny            Switch Science | Picossci 2 Tiny
+vcc-gnd_yd-rp2040_4m                    VCC-GND Studio | YD-RP2040 (4 MB)
+vcc-gnd_yd-rp2040_8m                    VCC-GND Studio | YD-RP2040 (8 MB)
+vcc-gnd_yd-rp2040_16m                   VCC-GND Studio | YD-RP2040 (16 MB)
+waveshare_core2350b                     Waveshare | Core2350B
+waveshare_rp2040_ble                    Waveshare | RP2040-BLE
+waveshare_rp2040_eth                    Waveshare | RP2040-ETH
+waveshare_rp2040_one                    Waveshare | RP2040-One
+waveshare_rp2040_pizero                 Waveshare | RP2040-PiZero
+waveshare_rp2040_plus_4mb               Waveshare | RP2040-Plus (4 MB)
+waveshare_rp2040_plus_16mb              Waveshare | RP2040-Plus (16 MB)
+waveshare_rp2040_tiny                   Waveshare | RP2040-Tiny
+waveshare_rp2040_zero                   Waveshare | RP2040-Zero
+waveshare_rp2350_eth                    Waveshare | RP2350-ETH
+waveshare_rp2350_one                    Waveshare | RP2350-One
+waveshare_rp2350_pizero                 Waveshare | RP2350-PiZero
+waveshare_rp2350_plus_4mb               Waveshare | RP2350-Plus (4 MB)
+waveshare_rp2350_plus_16mb              Waveshare | RP2350-Plus (16 MB)
+waveshare_rp2350_tiny                   Waveshare | RP2350-Tiny
+waveshare_rp2350_zero                   Waveshare | RP2350-Zero
+weact_studio_rp2040_2mb                 WeAct Studio | RP2040 (2 MB)
+weact_studio_rp2040_4mb                 WeAct Studio | RP2040 (4 MB)
+weact_studio_rp2040_8mb                 WeAct Studio | RP2040 (8 MB)
+weact_studio_rp2040_16mb                WeAct Studio | RP2040 (16 MB)
+weact_studio_rp2350a_core_v10_4mb       WeAct Studio | RP2350A Core (4 MB)
+weact_studio_rp2350a_core_v10_16mb      WeAct Studio | RP2350A Core (16 MB)
+weact_studio_rp2350b_core               WeAct Studio | RP2350B Core
+wiznet_w5100s_evb_pico                  WIZnet | W5100S-EVB-Pico
+wiznet_w5100s_evb_pico2                 WIZnet | W5100S-EVB-Pico2

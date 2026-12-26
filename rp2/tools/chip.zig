@@ -2,7 +2,7 @@
 //!
 //! chips/<chip>/sdk.o        The SDK, the parts of the C library that programs can call,
 //!                           and the helper functions that compiled code calls.
-//! chips/<chip>/wifi.o       The driver of the wireless chip, and lwIP.
+//! chips/<chip>/wifi.o       The driver of the wireless chip.
 //! chips/<chip>/bluetooth.o  BTstack.
 //! chips/<chip>/memmap.ld    The linker script, including the files it includes.
 //! boards/<board>.o          The parts of all these that depend on the board.
@@ -26,9 +26,9 @@ pub const Options = struct {
     compiler_helpers: []const u8,
     /// `c-functions.txt`.
     c_functions: []const u8,
-    /// A compiled program, to link with the files for each board.
-    program: []const u8,
     release_dir: []const u8,
+    /// Compiled programs, to link with the files for each board.
+    programs: []const []const u8,
 };
 
 /// `manifest.json`, which `boards.cmake` writes.
@@ -37,6 +37,8 @@ pub const Manifest = struct {
     sdk_version: []const u8,
     /// The files of the SDK that are compiled for each board.
     board_sources: []const []const u8,
+    /// The objects of TinyUSB for programs that use other USB devices.
+    usb_host: []const []const u8,
     boards: []const Board,
 
     pub const Board = struct {
@@ -92,9 +94,8 @@ pub const Piece = enum {
         "/lib/btstack/", "/pico_btstack/", "/pico_cyw43_driver/btstack_",
     };
     const wifi_sources = [_][]const u8{
-        "/lib/cyw43-driver/",  "/lib/lwip/",  "/pico_cyw43_arch/",
-        "/pico_cyw43_driver/", "/pico_lwip/", "/src/wifi_functions.c",
-        "/src/no_bluetooth.c",
+        "/lib/cyw43-driver/",    "/pico_cyw43_arch/",   "/pico_cyw43_driver/",
+        "/src/wifi_functions.c", "/src/no_bluetooth.c",
     };
 
     pub fn of(object: []const u8) Piece {
@@ -127,6 +128,30 @@ const program_functions = [_][]const u8{
     "sio_open",
     "sio_send",
     "sio_tryread",
+    // TinyUSB calls these. Only programs that use the class in the name need them.
+    "tud_dfu_download_cb",
+    "tud_dfu_get_timeout_cb",
+    "tud_dfu_manifest_cb",
+    "tud_dfu_runtime_reboot_to_dfu_cb",
+    "tud_hid_descriptor_report_cb",
+    "tud_hid_get_report_cb",
+    "tud_hid_set_report_cb",
+    "tud_msc_capacity_cb",
+    "tud_msc_inquiry_cb",
+    "tud_msc_read10_cb",
+    "tud_msc_scsi_cb",
+    "tud_msc_test_unit_ready_cb",
+    "tud_msc_write10_cb",
+    "tud_network_recv_cb",
+    "tud_network_xmit_cb",
+    "tuh_hid_report_received_cb",
+};
+
+/// What a program can replace, to be another USB device than a serial port.
+const replaceable_functions = [_][]const u8{
+    "tud_descriptor_configuration_cb",
+    "tud_descriptor_device_cb",
+    "tud_descriptor_string_cb",
 };
 
 const NameSet = std.StringArrayHashMapUnmanaged(void);
@@ -150,6 +175,8 @@ pub fn pack(arena: Allocator, io: Io, options: Options) !void {
         if (manifest.isBoardObject(object)) continue;
         try objects.getPtr(Piece.of(object)).append(arena, object);
     }
+    const usb_host = try packer.writeUsbHost(manifest.usb_host, objects.get(.sdk).items);
+    try objects.getPtr(.sdk).append(arena, usb_host);
 
     // `sdk.o` comes last, since it has whatever the other files need from the C library.
     const wifi = try packer.write(try packer.chipFile("wifi.o"), objects.get(.wifi).items);
@@ -175,14 +202,14 @@ pub fn pack(arena: Allocator, io: Io, options: Options) !void {
         } else {
             try checkSymbols(arena, script_symbols, &.{ sdk.symbols, file });
         }
-        try packer.link(board, options.program);
+        for (options.programs) |program| try packer.link(board, program);
     }
 
     const metadata: Metadata = .{
         .chip = manifest.chip,
         .sdk_version = manifest.sdk_version,
         .boards = try packer.readFacts(manifest.boards),
-        .symbols = try packer.attribute(sdk, manifest.boards),
+        .symbols = try packer.attribute(sdk, manifest),
     };
     try cwd.writeFile(io, .{
         .sub_path = try std.fs.path.join(arena, &.{ options.build_dir, "metadata.json" }),
@@ -277,13 +304,26 @@ const Packer = struct {
     /// Write a copy of the compiler helpers without the functions that the SDK and the C
     /// library have optimized versions of.
     fn writeHelpers(self: Packer, helpers: []const u8) ![]const u8 {
+        const listing = (try self.listSymbols(&.{helpers}))[0].symbols;
+        return self.hide(helpers, try hiddenHelpers(self.arena, listing), "helpers.o");
+    }
+
+    /// Merge the version of TinyUSB for programs that use other USB devices. The functions
+    /// that the version in `sdk` also has are only visible within the result.
+    fn writeUsbHost(self: Packer, objects: []const []const u8, sdk: []const []const u8) ![]const u8 {
+        const merged = try self.merge(objects);
+        const listing = (try self.listSymbols(&.{merged}))[0].symbols;
+        return self.hide(merged, try sharedNames(self.arena, listing, try self.listSymbols(sdk)), "usb-host.o");
+    }
+
+    /// Write a copy of an object in which other files cannot see the symbols on the lines of `names`.
+    fn hide(self: Packer, object: []const u8, names: []const u8, output_name: []const u8) ![]const u8 {
         const arena = self.arena;
         const hidden = try std.fs.path.join(arena, &.{ self.scratch, "hidden" });
-        const listing = (try self.listSymbols(&.{helpers}))[0].symbols;
-        try cwd.writeFile(self.io, .{ .sub_path = hidden, .data = try hiddenHelpers(arena, listing) });
-        const output = try std.fs.path.join(arena, &.{ self.scratch, "helpers.o" });
+        try cwd.writeFile(self.io, .{ .sub_path = hidden, .data = names });
+        const output = try std.fs.path.join(arena, &.{ self.scratch, output_name });
         const option = try std.fmt.allocPrint(arena, "--localize-symbols={s}", .{hidden});
-        _ = try self.inputs.runTool(arena, self.io, "objcopy", &.{ option, helpers, output });
+        _ = try self.inputs.runTool(arena, self.io, "objcopy", &.{ option, object, output });
         return output;
     }
 
@@ -318,6 +358,7 @@ const Packer = struct {
     ) ![]const symbols.Symbol {
         var args: std.ArrayList([]const u8) = .empty;
         try args.append(self.arena, "--strip-unneeded");
+        for (replaceable_functions) |name| try args.appendSlice(self.arena, &.{ "--weaken-symbol", name });
         try args.appendSlice(self.arena, options);
         if (self.inputs.isRiscv()) for (riscv_section_flags) |flags| {
             try args.appendSlice(self.arena, &.{ "--set-section-flags", flags });
@@ -344,7 +385,8 @@ const Packer = struct {
     /// Link a program for a board the way consumers do.
     fn link(self: Packer, board: Manifest.Board, program: []const u8) !void {
         const arena = self.arena;
-        const elf = try std.fmt.allocPrint(arena, "{s}/{s}.elf", .{ self.scratch, board.id });
+        const name = std.fs.path.stem(program);
+        const elf = try std.fmt.allocPrint(arena, "{s}/{s}-{s}.elf", .{ self.scratch, board.id, name });
         var args: std.ArrayList([]const u8) = .empty;
         try args.appendSlice(arena, &.{ "zig", "ld.lld", "--gc-sections", "-o", elf, program });
         try args.appendSlice(arena, &.{ try self.chipFile("sdk.o"), try self.boardFile(board.id) });
@@ -373,11 +415,12 @@ const Packer = struct {
     }
 
     /// Find out which component each symbol comes from.
-    fn attribute(self: Packer, sdk: Sdk, boards: []const Manifest.Board) !std.json.ArrayHashMap([]const []const u8) {
+    fn attribute(self: Packer, sdk: Sdk, manifest: Manifest) !std.json.ArrayHashMap([]const []const u8) {
         const arena = self.arena;
         var objects: std.ArrayList([]const u8) = .empty;
         try objects.appendSlice(arena, self.inputs.objects.items);
-        for (boards) |board| try objects.appendSlice(arena, board.objects);
+        try objects.appendSlice(arena, manifest.usb_host);
+        for (manifest.boards) |board| try objects.appendSlice(arena, board.objects);
         var owners: std.StringArrayHashMapUnmanaged([]const u8) = .empty;
         for (try self.listSymbols(objects.items)) |file| {
             const id = components.ofObject(file.path).id;
@@ -422,18 +465,29 @@ fn addUndefined(arena: Allocator, names: *NameSet, file: []const symbols.Symbol)
 }
 
 /// Check that files need nothing else, and that no two define the same thing. A linker
-/// would only notice what a program uses.
+/// would only notice what a program uses. If two files had a weak definition, their order
+/// would decide which one a program gets.
 fn checkSymbols(arena: Allocator, script: NameSet, files: []const []const symbols.Symbol) !void {
     var defined = try script.clone(arena);
     for (program_functions) |name| try defined.put(arena, name, {});
     var strong: NameSet = .empty;
+    var weak: NameSet = .empty;
+    var repeated: NameSet = .empty;
     var valid = true;
     for (files) |file| for (file) |symbol| {
-        if (symbol.isDefined()) try defined.put(arena, symbol.name, {});
-        if (symbol.isStrong() and (try strong.getOrPut(arena, symbol.name)).found_existing) {
+        if (!symbol.isDefined()) continue;
+        try defined.put(arena, symbol.name, {});
+        if (symbol.isStrong()) {
+            if (!(try strong.getOrPut(arena, symbol.name)).found_existing) continue;
             std.debug.print("Several files define {s}\n", .{symbol.name});
             valid = false;
+        } else if ((try weak.getOrPut(arena, symbol.name)).found_existing) {
+            try repeated.put(arena, symbol.name, {});
         }
+    };
+    for (repeated.keys()) |name| if (!strong.contains(name)) {
+        std.debug.print("Several files have a weak definition of {s}\n", .{name});
+        valid = false;
     };
     for (files) |file| for (file) |symbol| {
         if (symbol.isRequired() and !defined.contains(symbol.name)) {
@@ -476,6 +530,19 @@ fn hiddenHelpers(arena: Allocator, helpers: []const symbols.Symbol) ![]const u8 
     return hidden.written();
 }
 
+/// List the symbols that a file and any of `others` define.
+fn sharedNames(arena: Allocator, file: []const symbols.Symbol, others: []const symbols.File) ![]const u8 {
+    var defined: NameSet = .empty;
+    for (others) |other| for (other.symbols) |symbol| {
+        if (symbol.isDefined()) try defined.put(arena, symbol.name, {});
+    };
+    var shared: Io.Writer.Allocating = .init(arena);
+    for (file) |symbol| {
+        if (symbol.isDefined() and defined.contains(symbol.name)) try shared.writer.print("{s}\n", .{symbol.name});
+    }
+    return shared.written();
+}
+
 fn wrappedNames(arena: Allocator, merged: []const symbols.Symbol) ![]const []const u8 {
     var names: std.ArrayList([]const u8) = .empty;
     for (merged) |symbol| {
@@ -506,7 +573,7 @@ test "objects are sorted into pieces" {
     try std.testing.expectEqual(.bluetooth, Piece.of(object ++ "src/rp2_common/pico_cyw43_driver/btstack_cyw43.c.o"));
     try std.testing.expectEqual(.wifi, Piece.of(object ++ "src/rp2_common/pico_cyw43_driver/cybt_shared_bus/cybt.c.o"));
     try std.testing.expectEqual(.wifi, Piece.of("build/CMakeFiles/sdk.dir/src/no_bluetooth.c.o"));
-    try std.testing.expectEqual(.sdk, Piece.of(object ++ "lib/mbedtls/library/aes.c.o"));
+    try std.testing.expectEqual(.sdk, Piece.of(object ++ "lib/lwip/src/core/tcp.c.o"));
 }
 
 test "only compiler helpers stay visible" {
@@ -520,6 +587,19 @@ test "only compiler helpers stay visible" {
         "__aeabi_memcpy4\nmemcpy\nsinf\n",
         try hiddenHelpers(arena_state.allocator(), &helpers),
     );
+}
+
+test "only symbols that both define are shared" {
+    var arena_state: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena_state.deinit();
+    const host = [_]symbols.Symbol{
+        testSymbol("tusb_inited", 'T'), testSymbol("tuh_task_ext", 'T'), testSymbol("irq_set_enabled", 'U'),
+    };
+    const sdk = [_]symbols.File{
+        .{ .path = "tusb.c.o", .symbols = &.{ testSymbol("tusb_inited", 'T'), testSymbol("tuh_task_ext", 'U') } },
+        .{ .path = "irq.c.o", .symbols = &.{testSymbol("irq_set_enabled", 'T')} },
+    };
+    try std.testing.expectEqualStrings("tusb_inited\n", try sharedNames(arena_state.allocator(), &host, &sdk));
 }
 
 test "wrappers take the names of the functions they replace" {
@@ -547,4 +627,6 @@ test "a set of files has to be complete" {
     const arena = arena_state.allocator();
     const start = [_]symbols.Symbol{ testSymbol("start", 'T'), testSymbol("main", 'U'), testSymbol("extra", 'w') };
     try checkSymbols(arena, .empty, &.{&start});
+    const default = [_]symbols.Symbol{testSymbol("start", 'W')};
+    try checkSymbols(arena, .empty, &.{ &start, &default, &default });
 }

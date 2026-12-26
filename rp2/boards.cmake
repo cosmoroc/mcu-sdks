@@ -26,9 +26,9 @@ foreach(file IN LISTS PICO_CONFIG_HEADER_FILES)
 endforeach()
 
 # Compile the sources of a target like those of `sdk`, but for another board.
-function(compile_for_board target board)
+function(compile_for_board target board header_file)
     set(config_dir "${CMAKE_BINARY_DIR}/board-config/${board}")
-    string(REPLACE "/boards/${PICO_BOARD}.h" "/boards/${board}.h" config "${sdk_config}")
+    string(REGEX REPLACE "[^\"]*/boards/${PICO_BOARD}\\.h" "${header_file}" config "${sdk_config}")
     file(CONFIGURE OUTPUT "${config_dir}/pico/config_autogen.h" CONTENT "${config}" @ONLY)
     target_include_directories(${target} BEFORE PRIVATE
         "${config_dir}" "$<TARGET_PROPERTY:sdk,INCLUDE_DIRECTORIES>")
@@ -50,7 +50,11 @@ foreach(line IN LISTS lines)
     set(maker "${CMAKE_MATCH_2}")
     set(name "${CMAKE_MATCH_3}")
 
-    file(READ "${PICO_SDK_PATH}/src/boards/include/boards/${board}.h" header)
+    set(header_file "${CMAKE_CURRENT_LIST_DIR}/boards/${board}.h")
+    if(NOT EXISTS "${header_file}")
+        set(header_file "${PICO_SDK_PATH}/src/boards/include/boards/${board}.h")
+    endif()
+    file(READ "${header_file}" header)
     if(header MATCHES "PICO_PLATFORM, *rp2040")
         set(board_mcu rp2040)
     elseif(header MATCHES "#define PICO_RP2350A 1")
@@ -72,8 +76,8 @@ foreach(line IN LISTS lines)
     endif()
     list(TRANSFORM sources PREPEND "${PICO_SDK_PATH}/")
 
-    add_library(board_${board} OBJECT src/board.c src/board_functions.c ${sources})
-    compile_for_board(board_${board} ${board})
+    add_library(board_${board} OBJECT src/board.c src/board_functions.c src/double_reset.c ${sources})
+    compile_for_board(board_${board} ${board} "${header_file}")
     target_compile_definitions(board_${board} PRIVATE "BOARD_MAKER=\"${maker}\"" "BOARD_NAME=\"${name}\"")
 
     # The code that sets up the flash chip before the program starts.
@@ -81,13 +85,15 @@ foreach(line IN LISTS lines)
     target_include_directories(boot_${board} BEFORE PRIVATE "${CMAKE_BINARY_DIR}/board-config/${board}")
 
     add_library(facts_${board} OBJECT src/board_facts.c)
-    compile_for_board(facts_${board} ${board})
+    compile_for_board(facts_${board} ${board} "${header_file}")
 
     string(APPEND manifest "{\"id\": \"${board}\", \"maker\": \"${maker}\", \"name\": \"${name}\", \"wireless\": ${wireless}, "
         "\"facts\": \"$<TARGET_OBJECTS:facts_${board}>\", "
         "\"objects\": [\"$<JOIN:$<TARGET_OBJECTS:board_${board}>,\", \">\", \"$<TARGET_OBJECTS:boot_${board}_library>\"]},\n")
 endforeach()
 set_source_files_properties(src/board_functions.c PROPERTIES COMPILE_OPTIONS "-fgnu89-inline;-Wno-attributes")
+set_source_files_properties(src/double_reset.c PROPERTIES
+    INCLUDE_DIRECTORIES "${PICO_SDK_PATH}/src/rp2_common/pico_bootsel_via_double_reset")
 
 string(REGEX REPLACE ",\n$" "" manifest "${manifest}")
 list(JOIN board_sources "\", \"" board_files)
@@ -95,4 +101,5 @@ list(JOIN wireless_board_sources "\", \"" wireless_board_files)
 file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/manifest.json" CONTENT
 "{\"chip\": \"${CHIP}\", \"sdk_version\": \"${PICO_SDK_VERSION_STRING}\",
 \"board_sources\": [\"${board_files}\", \"${wireless_board_files}\"],
+\"usb_host\": [\"$<JOIN:$<TARGET_OBJECTS:usb_host>,\", \">\"],
 \"boards\": [\n${manifest}\n]}\n")

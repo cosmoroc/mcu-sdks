@@ -2,8 +2,8 @@
 //!
 //! pack capture <plan.json> <gcc> <arguments>...
 //!     Record how GCC would link a program. CMake calls this in place of the linker.
-//! pack chip <build-dir> <compiler-helpers.o> <c-functions.txt> <program.o> <release-dir>
-//!     Write the files for one chip and its boards, and link a program for each board.
+//! pack chip <build-dir> <compiler-helpers.o> <c-functions.txt> <release-dir> <program.o>...
+//!     Write the files for one chip and its boards, and link the programs for each board.
 //! pack check <build-dir>
 //!     Check that the files shared by all boards of a chip do not depend on the board.
 //! pack release <sdk-dir> <version> <licenses-dir> <release-dir> <output.tar> <build-dir>...
@@ -20,13 +20,13 @@ pub fn main(init: std.process.Init) !void {
 
     if (std.mem.eql(u8, command, "capture") and rest.len > 2) {
         try @import("gcc.zig").capture(arena, io, init.environ_map, rest[0], rest[1..]);
-    } else if (std.mem.eql(u8, command, "chip") and rest.len == 5) {
+    } else if (std.mem.eql(u8, command, "chip") and rest.len > 4) {
         try @import("chip.zig").pack(arena, io, .{
             .build_dir = rest[0],
             .compiler_helpers = rest[1],
             .c_functions = rest[2],
-            .program = rest[3],
-            .release_dir = rest[4],
+            .release_dir = rest[3],
+            .programs = rest[4..],
         });
     } else if (std.mem.eql(u8, command, "check") and rest.len == 1) {
         try @import("check.zig").check(init.gpa, arena, io, rest[0]);

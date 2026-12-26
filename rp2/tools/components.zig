@@ -77,7 +77,7 @@ pub const all = [_]Component{
         .name = "TinyUSB",
         .license = "MIT",
         .license_file = "lib/tinyusb/LICENSE",
-        .sources = &.{"/lib/tinyusb/"},
+        .sources = &.{ "/lib/tinyusb/", "/src/usb_" },
     },
     .{
         .id = "printf",

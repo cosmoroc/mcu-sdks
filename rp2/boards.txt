@@ -1,11 +1,15 @@
-# The supported boards. Each line has the name of the board's header in the Pico SDK,
-# and then its maker and name, which boards show over USB. Everything else about a board
-# comes from its header. Run `just check` after adding one.
+# The supported boards. Each line has the name of the board's header, in the Pico SDK or in
+# `boards/`, and then its maker and name, which boards show over USB. Everything else about
+# a board comes from its header. Run `just check` after adding one.
 
 pico                                    Raspberry Pi | Pico
 pico_w                                  Raspberry Pi | Pico W
 pico2                                   Raspberry Pi | Pico 2
 pico2_w                                 Raspberry Pi | Pico 2 W
+
+generic_rp2040                          Generic | RP2040
+generic_rp2350a                         Generic | RP2350A
+generic_rp2350b                         Generic | RP2350B
 
 adafruit_feather_rp2040                 Adafruit | Feather RP2040
 adafruit_feather_rp2350                 Adafruit | Feather RP2350

@@ -19,7 +19,8 @@ const CompileCommand = struct {
 
     /// Whether the file is part of `sdk.o`, `wifi.o`, or `bluetooth.o`.
     fn isShared(self: CompileCommand, manifest: chip.Manifest) bool {
-        return std.mem.find(u8, self.output, "/CMakeFiles/sdk.dir/") != null and
+        return (std.mem.find(u8, self.output, "/CMakeFiles/sdk.dir/") != null or
+            std.mem.find(u8, self.output, "/CMakeFiles/usb_host.dir/") != null) and
             !manifest.isBoardObject(self.output);
     }
 };

@@ -142,8 +142,10 @@ build-rp2-chip chip:
     mkdir -p "$build"
     zig build-obj rp2/src/compiler_helpers.zig -target "$target" -mcpu "$cpu" -O "$helpers_mode" \
         -fcompiler-rt -ffunction-sections -fdata-sections -femit-bin="$build/compiler-helpers.o"
-    zig build-obj rp2/test/blink.zig -target "$target" -mcpu "$cpu" -O ReleaseSmall \
-        -fno-compiler-rt -femit-bin="$build/blink.o"
+    for program in blink keyboard usb_host; do
+        zig build-obj "rp2/test/$program.zig" -target "$target" -mcpu "$cpu" -O ReleaseSmall \
+            -fno-compiler-rt -femit-bin="$build/$program.o"
+    done
 
     if ! cmake -S rp2 -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCHIP="$1" \
         -DCMAKE_EXPORT_COMPILE_COMMANDS=1 -DPICO_NO_PICOTOOL=1 \
@@ -155,8 +157,8 @@ build-rp2-chip chip:
     fi
     # Five of these run at once.
     cmake --build "$build" --parallel $(($(getconf _NPROCESSORS_ONLN) / 5 + 1)) -- --quiet
-    .cache/tools/pack chip "$build" "$build/compiler-helpers.o" rp2/c-functions.txt "$build/blink.o" \
-        .cache/release/mcu-sdks/rp2
+    .cache/tools/pack chip "$build" "$build/compiler-helpers.o" rp2/c-functions.txt \
+        .cache/release/mcu-sdks/rp2 "$build/blink.o" "$build/keyboard.o" "$build/usb_host.o"
 
 [private]
 check-boards:

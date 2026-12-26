@@ -5,6 +5,8 @@ add_executable(sdk
     src/functions.c
     src/mbedtls_clock.c
     src/no_bluetooth.c
+    src/usb_device_functions.c
+    src/usb_network.c
     src/wifi_functions.c)
 # The SDK's list of Mbed TLS files lacks this one, which others call.
 target_sources(sdk PRIVATE "${PICO_SDK_PATH}/lib/mbedtls/library/x509write.c")
@@ -38,8 +40,31 @@ pico_enable_stdio_uart(sdk 1)
 pico_enable_stdio_usb(sdk 1)
 pico_enable_stdio_rtt(sdk 1)
 
-set_source_files_properties(src/functions.c src/wifi_functions.c PROPERTIES
-    COMPILE_OPTIONS "-fgnu89-inline;-Wno-attributes")
+# TinyUSB's device classes. The SDK compiles their files too, but with nothing in them.
+set(usb_classes
+    dfu/dfu_device.c dfu/dfu_rt_device.c hid/hid_device.c midi/midi_device.c
+    msc/msc_device.c vendor/vendor_device.c)
+list(TRANSFORM usb_classes PREPEND "${PICO_SDK_PATH}/lib/tinyusb/src/class/")
+set(usb_device_options -include "${CMAKE_CURRENT_LIST_DIR}/config/usb_device.h")
+set_source_files_properties(${usb_classes} src/usb_network.c PROPERTIES COMPILE_OPTIONS "${usb_device_options}")
+
+# TinyUSB again, for programs that use other USB devices instead of being one. `pack chip`
+# adds this to the SDK. It keeps the functions that both versions have apart.
+get_target_property(usb_common_sources tinyusb_common_base INTERFACE_SOURCES)
+get_target_property(usb_host_sources tinyusb_host_base INTERFACE_SOURCES)
+add_library(usb_host OBJECT src/usb_host_functions.c ${usb_common_sources} ${usb_host_sources})
+target_include_directories(usb_host BEFORE PRIVATE
+    config/usb_host "$<TARGET_PROPERTY:sdk,INCLUDE_DIRECTORIES>")
+target_compile_definitions(usb_host PRIVATE "$<TARGET_PROPERTY:sdk,COMPILE_DEFINITIONS>")
+target_compile_options(usb_host PRIVATE "$<TARGET_PROPERTY:sdk,COMPILE_OPTIONS>")
+# Some headers are generated when `sdk` is built.
+add_dependencies(usb_host sdk)
+
+set(inline_options -fgnu89-inline -Wno-attributes)
+set_source_files_properties(src/functions.c src/usb_host_functions.c src/wifi_functions.c PROPERTIES
+    COMPILE_OPTIONS "${inline_options}")
+set_source_files_properties(src/usb_device_functions.c PROPERTIES
+    COMPILE_OPTIONS "${inline_options};${usb_device_options}")
 # `stdio_init_all` would crash the program without a debugger if it also started
 # semihosting. Programs can still call `stdio_semihosting_init`.
 set_source_files_properties("${PICO_SDK_PATH}/src/rp2_common/pico_stdio/stdio.c" PROPERTIES
